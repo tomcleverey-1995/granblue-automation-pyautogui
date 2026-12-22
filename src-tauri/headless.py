@@ -2,6 +2,7 @@ from subprocess import run
 from os import listdir
 from os.path import isfile, join
 import json
+import sys
 from inspect import cleandoc
 
 
@@ -15,15 +16,15 @@ pref = {}
 pref_path = "./backend/settings.json"
 script_path = "./scripts"
 game_mode = [
-    "Generic V2",
+    "GenericV2",
     "Generic",
     "Quest",
     "Special",
     "Coop",
     "Raid",
     "Rise of the Beasts",
-    "Event"
-    "Event (Token Drawboxes)"
+    "Event",
+    "Event (Token Drawboxes)",
     "Guild Wars",
     "Dread Barrage",
     "Proving Grounds",
@@ -129,7 +130,7 @@ while True:
         change_item_amount()
     elif cmd == '':
         print("Bot starting now, user Ctrl-c to force terminate")
-        run(["python", "./backend/main.py"])
+        run([sys.executable, "./backend/main.py"])
     elif cmd == 'q':
         print("Bot quit successfully")
         break
