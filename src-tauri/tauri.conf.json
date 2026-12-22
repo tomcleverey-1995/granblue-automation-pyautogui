@@ -46,8 +46,8 @@
             "csp": null
         },
         "updater": {
-            "active": true,
-            "endpoints": ["https://raw.githubusercontent.com/steve1316/granblue-automation-pyautogui/main/src-tauri/update.json"],
+            "active": false,
+            "endpoints": ["https://raw.githubusercontent.com/tomcleverey-1995/granblue-automation-pyautogui/main/src-tauri/update.json"],
             "dialog": false,
             "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJGQUVFRURENTFDMTc1ODUKUldTRmRjRlIzZTZ1TDFFSU1YN1ZmVnVYaVM4QUlCUXBUNlFWVTR6bTNpcWhXa2d3ckR1T09JcHMK"
         },

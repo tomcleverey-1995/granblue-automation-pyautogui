@@ -1,18 +1,15 @@
---find-links https://download.pytorch.org/whl/torch_stable.html
+# For NVIDIA GPU acceleration (CUDA), install PyTorch first with:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+torch>=2.1.0
+torchvision>=0.16.0
 
-torch===1.12.0+cu116
-torchvision===0.13.0+cu116
-torchaudio===0.12.0+cu116
-
-PyAutoGUI~=0.9.53
-Pillow~=9.2.0
-opencv-python~=4.6.0.66
-easyocr~=1.6.2
-numpy~=1.23.4
-playsound~=1.2.2
-pyclick~=0.0.2
-pyperclip~=1.8.2
-tweepy~=4.10.1
-discord.py==2.0.1
-dictor~=0.1.10
-async_lru~=1.0.3
+PyAutoGUI>=0.9.54
+Pillow>=10.0.0
+opencv-python>=4.8.0
+easyocr>=1.7.1
+numpy>=1.26.0,<3
+playsound3>=2.5.0
+pyclick>=0.0.2
+pyperclip>=1.8.2
+discord.py>=2.3.2
+dictor>=0.1.11

@@ -12,7 +12,13 @@ import easyocr
 import numpy
 import pyautogui
 from PIL.Image import Image
-from playsound import playsound
+try:
+    from playsound3 import playsound
+except ImportError:
+    try:
+        from playsound import playsound
+    except ImportError:
+        playsound = None
 
 from utils.settings import Settings
 from utils.message_log import MessageLog
@@ -945,10 +951,14 @@ class ImageUtils:
         Returns:
             None
         """
+        if playsound is None:
+            MessageLog.print_message("[WARNING] Audio playback library (playsound3) is not installed; skipping alert sound.")
+            return None
+
         def loop_sound():
             from bot.game import Game
             while True:
-                playsound(f"{ImageUtils._current_dir}/backend/CAPTCHA.mp3", block = True)
+                playsound(os.path.join(ImageUtils._current_dir, "backend", "CAPTCHA.mp3"), block = True)
                 Game.wait(1.0)
         thread = threading.Thread(target=loop_sound, name="LoopSoundThread")
         thread.daemon = is_daemon

@@ -61,6 +61,7 @@ class MyClient(discord.Client):
                     if Settings.debug_mode:
                         MessageLog.print_message(f"\n[DEBUG] Acquired message to send via Discord DM: {message}")
                     await self.current_user.send(content = message)
+                await asyncio.sleep(0.5)
 
         except discord.errors.HTTPException:
             MessageLog.print_message("[DISCORD] Failed to find user using provided user ID.\n")

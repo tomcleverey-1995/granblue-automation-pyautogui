@@ -13,15 +13,15 @@ class Settings:
     # ################## settings.json ###################
     # Read from settings.json and populate the class variables.
     try:
-        _file = open(f"{os.getcwd()}/backend/settings.json")
+        with open(os.path.join(os.getcwd(), "backend", "settings.json"), encoding="utf-8") as _file:
+            _data = json.load(_file)
     except FileNotFoundError:
         try:
-            _file = open(f"{os.getcwd()}/settings.json")
+            with open(os.path.join(os.getcwd(), "settings.json"), encoding="utf-8") as _file:
+                _data = json.load(_file)
         except FileNotFoundError:
             print("[ERROR] Failed to find settings.json. Exiting now...")
             sys.exit(1)
-
-    _data = json.load(_file)
 
     combat_script_name: str = dictor(_data, "game.combatScriptName", "")
     combat_script: List[str] = dictor(_data, "game.combatScript", [])

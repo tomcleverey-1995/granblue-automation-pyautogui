@@ -56,7 +56,7 @@ const App = () => {
                             {`Update available:\nv${version} -> v${newVersion}`}
                             <Button
                                 onClick={() => {
-                                    window.open("https://github.com/steve1316/granblue-automation-pyautogui/releases", "_blank")
+                                    window.open("https://github.com/tomcleverey-1995/granblue-automation-pyautogui/releases", "_blank")
                                     toast.dismiss(t.id)
                                 }}
                             >
@@ -79,7 +79,7 @@ const App = () => {
                             {`Update available:`}
                             <Button
                                 onClick={() => {
-                                    window.open("https://github.com/steve1316/granblue-automation-pyautogui/releases", "_blank")
+                                    window.open("https://github.com/tomcleverey-1995/granblue-automation-pyautogui/releases", "_blank")
                                     toast.dismiss(t.id)
                                 }}
                             >
