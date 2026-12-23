@@ -14,8 +14,10 @@
         "allowlist": {
             "all": false,
             "shell": {
-                "all": true,
-                "open": true,
+                "all": false,
+                "execute": true,
+                "sidecar": false,
+                "open": false,
                 "scope": [
                     {
                         "name": "powershell",
