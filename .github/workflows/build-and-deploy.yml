@@ -1,4 +1,4 @@
-name: "Build and Create Draft Release"
+name: "Build and Publish Windows Release"
 
 on:
     push:
@@ -11,15 +11,9 @@ on:
 permissions:
     contents: write
 
-env:
-    TAURI_PRIVATE_KEY: ${{secrets.TAURI_PRIVATE_KEY}}
-
 jobs:
     build-and-deploy:
-        strategy:
-            matrix:
-                platform: [windows-latest]
-        runs-on: ${{matrix.platform}}
+        runs-on: windows-latest
         steps:
             - name: Checkout this repo
               uses: actions/checkout@v4
@@ -27,7 +21,7 @@ jobs:
             - name: Install Node / Reuse Node cache
               uses: actions/setup-node@v4
               with:
-                  node-version: 20
+                  node-version: 22
                   cache: "yarn"
 
             - name: Install Rust
@@ -37,72 +31,86 @@ jobs:
               uses: actions/cache@v4
               with:
                   path: ~/.cargo/registry
-                  key: ${{matrix.platform}}-cargo-registry-${{hashFiles('**/Cargo.toml')}}
-                  restore-keys: ${{matrix.platform}}-cargo-registry-
+                  key: windows-latest-cargo-registry-${{ hashFiles('**/Cargo.toml') }}
+                  restore-keys: windows-latest-cargo-registry-
 
             - name: Cache Cargo index
               uses: actions/cache@v4
               with:
                   path: ~/.cargo/git
-                  key: ${{matrix.platform}}-cargo-index-${{hashFiles('**/Cargo.toml')}}
-                  restore-keys: ${{matrix.platform}}-cargo-index-
+                  key: windows-latest-cargo-index-${{ hashFiles('**/Cargo.toml') }}
+                  restore-keys: windows-latest-cargo-index-
 
             - name: Cache Cargo target
               uses: actions/cache@v4
               with:
                   path: src-tauri/target
-                  key: ${{matrix.platform}}-cargo-target-${{hashFiles('**/Cargo.toml')}}
-                  restore-keys: ${{matrix.platform}}-cargo-target-
-
-            - name: Install webkit2gtk and zip (ubuntu only)
-              if: matrix.platform == 'ubuntu-latest'
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y webkit2gtk-4.0 jq zip
+                  key: windows-latest-cargo-target-${{ hashFiles('**/Cargo.toml') }}
+                  restore-keys: windows-latest-cargo-target-
 
             - name: Install dependencies using Yarn
-              run: yarn install
+              run: yarn install --frozen-lockfile
 
             - name: Build using Yarn command
               run: yarn build
 
-            - name: Get version from update.json
-              id: json_property_getter
-              uses: notiz-dev/github-action-json-property@release
+            - name: Read version and set artifact names
+              id: version_info
+              shell: bash
+              run: |
+                  RAW_VERSION=$(node -p "require('./src-tauri/update.json').version")
+                  echo "VERSION=v${RAW_VERSION}" >> "$GITHUB_OUTPUT"
+                  echo "ZIP_NAME=Granblue-Automation-v${RAW_VERSION}-windows-portable.zip" >> "$GITHUB_OUTPUT"
+                  echo "Prepared release metadata for v${RAW_VERSION}"
+
+            - name: Package portable Windows zip
+              shell: pwsh
+              run: |
+                  $ErrorActionPreference = "Stop"
+                  $stageDir = Join-Path $PWD "release-pkg"
+                  if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
+                  New-Item -ItemType Directory -Path $stageDir | Out-Null
+
+                  $releaseDir = Join-Path $PWD "src-tauri/target/release"
+                  $exeCandidates = @(
+                      (Join-Path $releaseDir "Granblue Automation.exe"),
+                      (Join-Path $releaseDir "tauri-app.exe")
+                  )
+                  $exePath = $exeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+                  if (-not $exePath) {
+                      Write-Host "Contents of ${releaseDir}:"
+                      Get-ChildItem $releaseDir | Select-Object Name
+                      throw "Could not find compiled executable in $releaseDir"
+                  }
+
+                  Copy-Item $exePath (Join-Path $stageDir "Granblue Automation.exe")
+                  Copy-Item -Recurse "src-tauri/backend" (Join-Path $stageDir "backend")
+                  Copy-Item -Recurse "src-tauri/images" (Join-Path $stageDir "images")
+                  Copy-Item -Recurse "src-tauri/scripts" (Join-Path $stageDir "scripts")
+                  Copy-Item "src-tauri/headless.py" (Join-Path $stageDir "headless.py")
+                  Copy-Item "src-tauri/headless.bat" (Join-Path $stageDir "headless.bat")
+
+                  # Ensure no local secrets/caches are included in the portable zip
+                  Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $stageDir "backend/settings.json")
+                  Get-ChildItem -Path $stageDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+                  $zipPath = Join-Path $PWD "${{ steps.version_info.outputs.ZIP_NAME }}"
+                  if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+                  Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath
+                  Write-Host "Created portable zip: $zipPath"
+
+            - name: Upload portable zip artifact
+              uses: actions/upload-artifact@v4
               with:
-                  path: ./src-tauri/update.json
-                  prop_path: version
+                  name: granblue-automation-windows-portable
+                  path: ${{ steps.version_info.outputs.ZIP_NAME }}
 
-            - name: Set version and zip file name
-              id: name_version_getter
-              run: |
-                  echo "Granblue Automation v${{steps.json_property_getter.outputs.prop}}"
-                  echo "VERSION=v${{steps.json_property_getter.outputs.prop}}" >> $GITHUB_OUTPUT
-                  echo "FILE_NAME=Granblue Automation v${{steps.json_property_getter.outputs.prop}}.zip" >> $GITHUB_OUTPUT
-              shell: bash
-
-            - run: |
-                  echo VERSION: ${{steps.name_version_getter.outputs.VERSION}}
-                  echo FILE_NAME: ${{steps.name_version_getter.outputs.FILE_NAME}}
-              shell: bash
-
-            - name: Create the zip file (windows only)
-              if: matrix.platform == 'windows-latest'
-              run: |
-                  cd ./src-tauri/target/release
-                  Compress-Archive -Path 'backend','images','scripts','./Granblue Automation.exe' -DestinationPath './${{steps.name_version_getter.outputs.FILE_NAME}}'
-
-            - name: Create the zip file (ubuntu only)
-              if: matrix.platform == 'ubuntu-latest'
-              run: |
-                  cd ./src-tauri/target/release
-                  zip -r "${{steps.name_version_getter.outputs.FILE_NAME}}" backend images scripts Granblue\ Automation.exe
-
-            - name: Create Release
+            - name: Create or update GitHub Release
               uses: softprops/action-gh-release@v2
               with:
-                  name: ${{steps.name_version_getter.outputs.VERSION}}
-                  tag_name: ${{steps.name_version_getter.outputs.VERSION}}
+                  name: ${{ steps.version_info.outputs.VERSION }}
+                  tag_name: ${{ steps.version_info.outputs.VERSION }}
                   generate_release_notes: true
                   files: |
-                      ./src-tauri/target/release/${{steps.name_version_getter.outputs.FILE_NAME}}
+                      ${{ steps.version_info.outputs.ZIP_NAME }}
+                      src-tauri/target/release/bundle/msi/*.msi
