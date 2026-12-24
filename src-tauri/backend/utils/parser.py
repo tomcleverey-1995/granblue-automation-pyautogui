@@ -84,6 +84,8 @@ class Parser:
                         f"[Parser] Select a skill before picking a target")
                 ret += [('target', {"idx": target_idx-1})]
                 is_skill_selected = False
+            elif cmd == 'guard':
+                return [('guard', {'targets': [char_idx]})]
         return ret
 
     @staticmethod
@@ -93,6 +95,9 @@ class Parser:
         Returns:
             list of battle informations (url, summon, repeats) and combact action
         """
+        from bot.battle_v2 import extract_omen_rules
+
+        text, _ = extract_omen_rules(text)
         text = Parser.pre_parse(text)
 
         url: str = Parser._parse_url(text.pop(0))
@@ -127,12 +132,15 @@ class Parser:
         Returns:
             list of function names and function param in combact mode
         """
+        from bot.battle_v2 import parse_guard_targets
+
         is_char_selected: bool = False
         ret = []
         for line in text:
             if line.startswith('character'):
-                ret += Parser._parse_character(line, is_char_selected)
-                is_char_selected = True
+                parsed_char = Parser._parse_character(line, is_char_selected)
+                ret += parsed_char
+                is_char_selected = not (len(parsed_char) == 1 and parsed_char[0][0] == "guard")
             elif line.startswith("wait"):
                 ret += [("wait", {"time": int(line[5:-1])})]
             elif line.startswith("summon"):
@@ -143,6 +151,28 @@ class Parser:
                     ret += [("deselectchar", {})]
                     is_char_selected = False
                 ret += [('usesummon', {'idx': idx-1})]
+            elif line in ("guardall", "guard(all)"):
+                if is_char_selected:
+                    ret += [("deselectchar", {})]
+                    is_char_selected = False
+                ret += [("guardall", {})]
+            elif line.startswith("guard(") and line.endswith(")"):
+                if is_char_selected:
+                    ret += [("deselectchar", {})]
+                    is_char_selected = False
+                ret += [("guard", {"targets": parse_guard_targets(line)})]
+            elif line in ("fatedchain", "fc"):
+                if is_char_selected:
+                    ret += [("deselectchar", {})]
+                    is_char_selected = False
+                ret += [("fatedchain", {})]
+            elif line in ("enableautoguard", "autoguard"):
+                ret += [("enableautoguard", {})]
+            elif line == "smartv2":
+                if is_char_selected:
+                    ret += [("deselectchar", {})]
+                    is_char_selected = False
+                ret += [("smartv2", {})]
             elif line == "attack":
                 is_char_selected = False
                 ret += [(line, {})]

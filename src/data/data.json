@@ -783,7 +783,123 @@
         },
         "Lvl 275 Mugen": {
             "map": "Mugen",
-            "items": ["Extinction Vestige", "Extinction Blade"]
+            "items": ["Repeated Runs", "Extinction Vestige", "Extinction Blade"]
+        },
+        "Lvl 150 Legion Void": {
+            "map": "Legion Void",
+            "items": ["Repeated Runs", "Void-Rending Claw"]
+        },
+        "Lvl 200 Tiamat Aura Omega": {
+            "map": "Tiamat Aura Omega",
+            "items": ["Repeated Runs", "Tiamat Aura Omega Anima"]
+        },
+        "Lvl 200 Colossus Ira Omega": {
+            "map": "Colossus Ira Omega",
+            "items": ["Repeated Runs", "Colossus Ira Omega Anima"]
+        },
+        "Lvl 200 Leviathan Mare Omega": {
+            "map": "Leviathan Mare Omega",
+            "items": ["Repeated Runs", "Leviathan Mare Omega Anima"]
+        },
+        "Lvl 200 Yggdrasil Arbos Omega": {
+            "map": "Yggdrasil Arbos Omega",
+            "items": ["Repeated Runs", "Yggdrasil Arbos Omega Anima"]
+        },
+        "Lvl 200 Luminiera Credo Omega": {
+            "map": "Luminiera Credo Omega",
+            "items": ["Repeated Runs", "Luminiera Credo Omega Anima"]
+        },
+        "Lvl 200 Celeste Ater Omega": {
+            "map": "Celeste Ater Omega",
+            "items": ["Repeated Runs", "Celeste Ater Omega Anima"]
+        },
+        "Prosperity Verboten: Belmervolk": {
+            "map": "Belmervolk",
+            "items": ["Repeated Runs"]
+        },
+        "Mortality Verboten: Nihuyvintae": {
+            "map": "Nihuyvintae",
+            "items": ["Repeated Runs"]
+        },
+        "Desire Verboten: Narophirmidas": {
+            "map": "Narophirmidas",
+            "items": ["Repeated Runs"]
+        },
+        "Liberation Verboten: Macutanmacar": {
+            "map": "Macutanmacar",
+            "items": ["Repeated Runs"]
+        },
+        "Knowledge Verboten: Papahlukruva": {
+            "map": "Papahlukruva",
+            "items": ["Repeated Runs"]
+        },
+        "Sanctity Verboten: Zamalvoch": {
+            "map": "Zamalvoch",
+            "items": ["Repeated Runs"]
+        },
+        "Lvl 250 Lucilius": {
+            "map": "Lucilius (Hard)",
+            "items": ["Repeated Runs", "Tears of the Apocalypse"]
+        },
+        "Lvl 250 The World": {
+            "map": "The World",
+            "items": ["Repeated Runs"]
+        },
+        "Lvl 275 Siegfried": {
+            "map": "Siegfried",
+            "items": ["Repeated Runs", "Siegfried's Crest"]
+        },
+        "Lvl 275 Seofon": {
+            "map": "Seofon",
+            "items": ["Repeated Runs", "Sette di Spade"]
+        },
+        "Lvl 275 Cosmos": {
+            "map": "Cosmos",
+            "items": ["Repeated Runs", "Symmetria"]
+        },
+        "Lvl 275 Agastia": {
+            "map": "Agastia",
+            "items": ["Repeated Runs", "Agastia Anima"]
+        },
+        "Martial Mastery Trial": {
+            "map": "Martial Mastery Trial",
+            "items": ["Repeated Runs"]
+        },
+        "Esoteric Mastery Trial": {
+            "map": "Esoteric Mastery Trial",
+            "items": ["Repeated Runs"]
+        },
+        "Virtuosic Mastery Trial": {
+            "map": "Virtuosic Mastery Trial",
+            "items": ["Repeated Runs"]
+        },
+        "Prosperity Verboten: Belmervolk (Hard)": {
+            "map": "Belmervolk (Hard)",
+            "items": ["Repeated Runs"]
+        },
+        "Mortality Verboten: Nihuyvintae (Hard)": {
+            "map": "Nihuyvintae (Hard)",
+            "items": ["Repeated Runs"]
+        },
+        "Knowledge Verboten: Papahlukruva (Hard)": {
+            "map": "Papahlukruva (Hard)",
+            "items": ["Repeated Runs"]
+        },
+        "Sanctity Verboten: Zamalvoch (Hard)": {
+            "map": "Zamalvoch (Hard)",
+            "items": ["Repeated Runs"]
+        },
+        "Lvl 325 Hexachromatic Hierarch": {
+            "map": "Hexachromatic Hierarch",
+            "items": ["Repeated Runs", "Provenance Crystal"]
+        },
+        "Lvl 325 Dark Rapture Zero": {
+            "map": "Dark Rapture Zero",
+            "items": ["Repeated Runs", "Apocalyptic Black Feather"]
+        },
+        "Destruction Incarnate": {
+            "map": "Destruction Incarnate",
+            "items": ["Repeated Runs"]
         }
     },
     "Event": {

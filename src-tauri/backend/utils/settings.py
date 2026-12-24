@@ -145,7 +145,17 @@ class Settings:
     enable_auto_exit_raid: bool = dictor(_data, "raid.enableAutoExitRaid", False)
     time_allowed_until_auto_exit_raid: int = dictor(_data, "raid.timeAllowedUntilAutoExitRaid", 10) * 60
     enable_no_timeout: bool = dictor(_data, "raid.enableNoTimeout", False)
+    raid_use_existing_filters: bool = dictor(_data, "raid.useExistingFilters", False)
+    raid_enable_ocr_match: bool = dictor(_data, "raid.enableOcrRaidMatch", True)
     # #### end of raid ####
+
+    # #### battle_v2 ####
+    enable_smart_battle_v2: bool = dictor(_data, "battleV2.enableSmartBattleV2", False)
+    enable_auto_guard_on_omen: bool = dictor(_data, "battleV2.enableAutoGuardOnOmen", True)
+    enable_auto_fated_chain: bool = dictor(_data, "battleV2.enableAutoFatedChain", True)
+    save_fated_chain_for_omen: bool = dictor(_data, "battleV2.saveFatedChainForOmen", True)
+    enable_in_game_auto_guard: bool = dictor(_data, "battleV2.enableInGameAutoGuard", False)
+    # #### end of battle_v2 ####
 
     # #### event ####
     event_enable_new_position: bool = dictor(_data, "event.enableNewPosition", False)

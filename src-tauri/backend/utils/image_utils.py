@@ -750,20 +750,7 @@ class ImageUtils:
         Returns:
             (int): Amount gained for the item.
         """
-        try:
-            if not os.path.exists(ImageUtils._current_dir + "/backend/model/"):
-                os.makedirs(ImageUtils._current_dir + "/backend/model/")
-
-            MessageLog.print_message(f"\n[INFO] Initializing EasyOCR reader. This may take a few seconds...")
-            ImageUtils._reader = easyocr.Reader(["en"], model_storage_directory = ImageUtils._current_dir + "/backend/model/", gpu = True)
-            MessageLog.print_message(f"[INFO] EasyOCR reader initialized.")
-        except UnicodeEncodeError:
-            # Tauri spawns the Python process using encoding cp1252 and not utf-8. Need to do this hacky way to force stdout to be utf-8 to get through
-            # EasyOCR initialization as it uses Unicode characters. This process is not needed after EasyOCR downloads the models to the /model/ folder.
-            MessageLog.print_message(f"\n[INFO] Seems that the models for EasyOCR has not been downloaded yet. Downloading them now after setting stdout encoding from cp1252 to utf-8...\n\n")
-            sys.stdout = codecs.getwriter("utf-8")(sys.stdout.detach())
-            ImageUtils._reader = easyocr.Reader(["en"], model_storage_directory = ImageUtils._current_dir + "/backend/model/", gpu = True)
-            MessageLog.print_message(f"\n[INFO] Models for EasyOCR has been downloaded successfully.\n\n")
+        ImageUtils.get_ocr_reader()
 
         # List of items blacklisted from using the standard confidence and instead need a custom confidence to detect them.
         blacklisted_items = ["Fire Orb", "Water Orb", "Earth Orb", "Wind Orb", "Light Orb", "Dark Orb",
@@ -870,6 +857,84 @@ class ImageUtils:
         return False
 
     @staticmethod
+    def has_button_template(image_name: str) -> bool:
+        """Return True if a button template image exists under /images/buttons/."""
+        return os.path.isfile(os.path.join(ImageUtils._current_dir, "images", "buttons", f"{image_name}.jpg"))
+
+    @staticmethod
+    def get_ocr_reader():
+        """Lazily initialize and return a shared EasyOCR reader (auto-detects CUDA)."""
+        if ImageUtils._reader is not None:
+            return ImageUtils._reader
+
+        model_dir = os.path.join(ImageUtils._current_dir, "backend", "model")
+        if not os.path.exists(model_dir):
+            os.makedirs(model_dir)
+
+        use_gpu = False
+        try:
+            import torch
+            use_gpu = bool(torch.cuda.is_available())
+        except Exception:
+            use_gpu = False
+
+        try:
+            MessageLog.print_message(f"\n[INFO] Initializing EasyOCR reader (gpu={use_gpu}). This may take a few seconds...")
+            ImageUtils._reader = easyocr.Reader(["en"], model_storage_directory = model_dir, gpu = use_gpu)
+            MessageLog.print_message(f"[INFO] EasyOCR reader initialized.")
+        except UnicodeEncodeError:
+            MessageLog.print_message(f"\n[INFO] Seems that the models for EasyOCR has not been downloaded yet. Downloading them now after setting stdout encoding from cp1252 to utf-8...\n\n")
+            sys.stdout = codecs.getwriter("utf-8")(sys.stdout.detach())
+            ImageUtils._reader = easyocr.Reader(["en"], model_storage_directory = model_dir, gpu = use_gpu)
+            MessageLog.print_message(f"\n[INFO] Models for EasyOCR has been downloaded successfully.\n\n")
+
+        return ImageUtils._reader
+
+    @staticmethod
+    def read_text_in_region(region: Optional[Tuple[int, int, int, int]] = None) -> List[Tuple[Tuple[int, int], str, float]]:
+        """Capture a screenshot region and return OCR results with absolute screen center coordinates.
+
+        Args:
+            region (Optional[Tuple[int, int, int, int]]): (left, top, width, height). Defaults to calibrated game window.
+
+        Returns:
+            List of ((center_x, center_y), text, confidence). Returns [] on OCR failure.
+        """
+        try:
+            if region is None:
+                if Settings.window_left is not None and Settings.window_top is not None and Settings.window_width is not None and Settings.window_height is not None:
+                    region = (Settings.window_left, Settings.window_top, Settings.window_width, Settings.window_height)
+
+            if region is not None:
+                offset_x, offset_y, width, height = region
+                if width <= 0 or height <= 0:
+                    return []
+                screenshot = pyautogui.screenshot(region = (int(offset_x), int(offset_y), int(width), int(height)))
+            else:
+                offset_x, offset_y = 0, 0
+                screenshot = pyautogui.screenshot()
+
+            reader = ImageUtils.get_ocr_reader()
+            results = reader.readtext(numpy.array(screenshot))
+            parsed: List[Tuple[Tuple[int, int], str, float]] = []
+            for entry in results:
+                if len(entry) < 3:
+                    continue
+                bbox, text, conf = entry[0], str(entry[1]).strip(), float(entry[2])
+                if not text:
+                    continue
+                xs = [pt[0] for pt in bbox]
+                ys = [pt[1] for pt in bbox]
+                cx = int(offset_x + sum(xs) / len(xs))
+                cy = int(offset_y + sum(ys) / len(ys))
+                parsed.append(((cx, cy), text, conf))
+            return parsed
+        except Exception as exc:
+            if Settings.debug_mode:
+                MessageLog.print_message(f"[DEBUG] OCR read failed: {exc}")
+            return []
+
+    @staticmethod
     def get_button_dimensions(image_name: str) -> Tuple[int, int]:
         """Get the dimensions of a image in /images/buttons/ folder.
 
@@ -880,9 +945,15 @@ class ImageUtils:
             (Tuple[int, int]): Tuple of the width and the height of the image.
         """
         if Settings.custom_scale == 1.0:
-            image = PIL.Image.open(f"{ImageUtils._current_dir}/images/buttons/{image_name}.jpg")
+            image_path = os.path.join(ImageUtils._current_dir, "images", "buttons", f"{image_name}.jpg")
+            if not os.path.isfile(image_path):
+                return 40, 20
+            image = PIL.Image.open(image_path)
         else:
-            image = PIL.Image.open(f"temp/rescaled.png")
+            rescaled_path = os.path.join("temp", "rescaled.png")
+            if not os.path.isfile(rescaled_path):
+                return 40, 20
+            image = PIL.Image.open(rescaled_path)
         width, height = image.size
         image.close()
         return width, height

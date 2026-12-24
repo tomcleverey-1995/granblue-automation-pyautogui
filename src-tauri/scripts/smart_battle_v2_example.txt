@@ -1,0 +1,26 @@
+// Example Smart Battle System V2 script (for Revans, Hexachromatic Hierarch, DRZ, etc.)
+// Enable "Smart Battle V2" in Extra Settings to run automatic Omen detection + Guard All fallback.
+
+OnOmen(fated_chain):
+    fatedchain
+end
+
+OnOmen(hit_count):
+    character1.useSkill(2)
+end
+
+OnOmen(uncancelable):
+    guardall
+end
+
+OnOmen(any):
+    guardall
+end
+
+Turn 1:
+    // Optional: activate in-game Auto Guard if switching to Full Auto later
+    // enableautoguard
+    quickSummon
+    character1.useSkill(1)
+    smartv2
+end

@@ -116,6 +116,30 @@ class MouseUtils:
         Game.wait(1)
 
     @staticmethod
+    def move_and_hold_point(x: int, y: int, hold_seconds: float = 0.75):
+        """Move the cursor to (x, y) and press-and-hold (used for Battle V2 Guard All).
+
+        Args:
+            x (int): X coordinate on the screen.
+            y (int): Y coordinate on the screen.
+            hold_seconds (float, optional): How long to hold the mouse button down. Defaults to 0.75.
+
+        Returns:
+            None
+        """
+        if Settings.debug_mode:
+            MessageLog.print_message(f"[DEBUG] Holding mouse at ({x}, {y}) for {hold_seconds:.2f}s...")
+
+        MouseUtils.move_to(x, y)
+        pyautogui.mouseDown()
+        try:
+            sleep(hold_seconds)
+        finally:
+            pyautogui.mouseUp()
+
+        return None
+
+    @staticmethod
     def _randomize_point(x: int, y: int, image_name: str):
         """Randomize the clicking location in an attempt to avoid clicking the same location that may make the bot look suspicious.
 
