@@ -354,6 +354,22 @@ const ExtraSettings = () => {
                         </Grid.Col>
                         <Grid.Col span={6}>
                             <CustomSwitch
+                                label="Use Existing In-Game Raid Finder Filters"
+                                description="Skip the Set Filters modal and join directly from the Raid Finder filters you already configured in-game."
+                                checked={bsc.settings.raid.useExistingFilters}
+                                onChange={(checked) => bsc.setSettings({ ...bsc.settings, raid: { ...bsc.settings.raid, useExistingFilters: checked } })}
+                            />
+                        </Grid.Col>
+                        <Grid.Col span={6}>
+                            <CustomSwitch
+                                label="Enable OCR Raid Name Matching"
+                                description="Use EasyOCR to match raid names in the filter popup (falls back to list position if no match is found)."
+                                checked={bsc.settings.raid.enableOcrRaidMatch}
+                                onChange={(checked) => bsc.setSettings({ ...bsc.settings, raid: { ...bsc.settings.raid, enableOcrRaidMatch: checked } })}
+                            />
+                        </Grid.Col>
+                        <Grid.Col span={6}>
+                            <CustomSwitch
                                 label="Enable Refreshing during Combat"
                                 description="Enables the ability to refresh to speed up Combat Mode whenever the Attack button disappears when it is pressed or during Full/Semi Auto. This option takes precedence above any
                         other related setting to reloading during combat except via the reload command in a script."
@@ -873,6 +889,64 @@ const ExtraSettings = () => {
             })
     }
 
+    const renderBattleV2Settings = () => {
+        return (
+            <Grid>
+                <Grid.Col span={12}>
+                    <Text id="battleV2">
+                        Smart Battle System V2 Settings <Icon icon="mdi:shield-sword" className="sectionTitleIcon" />
+                    </Text>
+                    <Text>
+                        Configure OCR-based Omen detection, reactive OnOmen(...) combat script blocks, Guard / Guard All, Fated Chain, and in-game Auto Guard.
+                    </Text>
+                </Grid.Col>
+
+                <Grid.Col span={6}>
+                    <CustomSwitch
+                        label="Enable Smart Battle V2"
+                        description="Automatically inspect active Omens each turn, run matching OnOmen(...) rules from your combat script, and fall back to Guard All."
+                        checked={bsc.settings.battleV2.enableSmartBattleV2}
+                        onChange={(checked) => bsc.setSettings({ ...bsc.settings, battleV2: { ...bsc.settings.battleV2, enableSmartBattleV2: checked } })}
+                    />
+                </Grid.Col>
+                <Grid.Col span={6}>
+                    <CustomSwitch
+                        label="Auto Guard on Uncanceled Omen"
+                        description="Automatically trigger Guard All when an Omen has no matching cancel rule or remains active after attempting to cancel."
+                        checked={bsc.settings.battleV2.enableAutoGuardOnOmen}
+                        onChange={(checked) => bsc.setSettings({ ...bsc.settings, battleV2: { ...bsc.settings.battleV2, enableAutoGuardOnOmen: checked } })}
+                    />
+                </Grid.Col>
+
+                <Grid.Col span={6}>
+                    <CustomSwitch
+                        label="Auto Activate Fated Chain"
+                        description="Automatically activate Fated Chain when the gauge reaches 100%+."
+                        checked={bsc.settings.battleV2.enableAutoFatedChain}
+                        onChange={(checked) => bsc.setSettings({ ...bsc.settings, battleV2: { ...bsc.settings.battleV2, enableAutoFatedChain: checked } })}
+                    />
+                </Grid.Col>
+                <Grid.Col span={6}>
+                    <CustomSwitch
+                        label="Save Fated Chain for FC Omens"
+                        description="Hold Fated Chain until a Fated Chain Omen appears instead of spending it immediately on non-omen turns."
+                        checked={bsc.settings.battleV2.saveFatedChainForOmen}
+                        onChange={(checked) => bsc.setSettings({ ...bsc.settings, battleV2: { ...bsc.settings.battleV2, saveFatedChainForOmen: checked } })}
+                    />
+                </Grid.Col>
+
+                <Grid.Col span={6}>
+                    <CustomSwitch
+                        label="Enable In-Game Auto Guard on Full Auto"
+                        description="Attempt to toggle GBF's built-in Auto Guard button on whenever Full Auto starts."
+                        checked={bsc.settings.battleV2.enableInGameAutoGuard}
+                        onChange={(checked) => bsc.setSettings({ ...bsc.settings, battleV2: { ...bsc.settings.battleV2, enableInGameAutoGuard: checked } })}
+                    />
+                </Grid.Col>
+            </Grid>
+        )
+    }
+
     return (
         <Container className={classes.container}>
             <Stack spacing="xs">
@@ -881,6 +955,8 @@ const ExtraSettings = () => {
                 {renderDiscordSettings()}
                 <Divider my="xs" />
                 {renderConfigurationSettings()}
+                <Divider my="xs" />
+                {renderBattleV2Settings()}
                 <Divider my="xs" />
                 {renderNightmareSettings()}
                 <Divider my="xs" />

@@ -257,6 +257,43 @@ class CombatModeV2:
         sleep(time)
     
     @staticmethod
+    def _guard_all():
+        from bot.battle_v2 import BattleV2
+        atk = ImageUtils.find_button("attack", tries = 10, suppress_error = True, bypass_general_adjustment = True)
+        BattleV2.guard_all(atk)
+
+    @staticmethod
+    def _guard(targets: List[int]):
+        from bot.battle_v2 import BattleV2
+        atk = ImageUtils.find_button("attack", tries = 10, suppress_error = True, bypass_general_adjustment = True)
+        for char_num in targets:
+            BattleV2.guard_character(char_num, atk)
+
+    @staticmethod
+    def _fated_chain():
+        from bot.battle_v2 import BattleV2
+        atk = ImageUtils.find_button("attack", tries = 10, suppress_error = True, bypass_general_adjustment = True)
+        BattleV2.activate_fated_chain(atk)
+
+    @staticmethod
+    def _enable_auto_guard():
+        from bot.battle_v2 import BattleV2
+        BattleV2.enable_in_game_auto_guard()
+
+    @staticmethod
+    def _smart_v2_wait():
+        from bot.battle_v2 import BattleV2
+        while not CombatModeV2._is_battle_end():
+            atk = ImageUtils.find_button("attack", tries = 10, suppress_error = True, bypass_general_adjustment = True)
+            if atk is None:
+                sleep(1.5)
+                continue
+            BattleV2.handle_turn_omen(atk, {}, lambda _cmd: None)
+            CombatModeV2._attack()
+            BattleV2.reset_turn_state()
+            sleep(2.0)
+
+    @staticmethod
     def load_actions(actions):
         """ Check the string list and load the actions chain into the combat mode
 
@@ -281,6 +318,11 @@ class CombatModeV2:
             "_wait_for_end": CombatModeV2._wait_for_end,
             "requestbackup": CombatMode._request_backup,
             "tweetbackup": CombatMode._tweet_backup,
+            "guardall": CombatModeV2._guard_all,
+            "guard": CombatModeV2._guard,
+            "fatedchain": CombatModeV2._fated_chain,
+            "enableautoguard": CombatModeV2._enable_auto_guard,
+            "smartv2": CombatModeV2._smart_v2_wait,
         }
         CombatModeV2.actions = []
         for action in actions:

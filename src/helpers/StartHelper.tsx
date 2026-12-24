@@ -97,19 +97,20 @@ const StartHelper = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    // Attempt to fix missing key-value pairs in the settings before commiting them to state.
+    // Attempt to fix missing key-value pairs (including nested sections) in the settings before committing them to state.
     const fixSettings = (decoded: Settings) => {
-        var newSettings: Settings = decoded
+        var newSettings: any = { ...defaultSettings, ...decoded }
         Object.keys(defaultSettings).forEach((key) => {
-            if (decoded[key as keyof Settings] === undefined) {
-                newSettings = {
-                    ...newSettings,
-                    [key as keyof Settings]: defaultSettings[key as keyof Settings],
-                }
+            const defaultVal = defaultSettings[key as keyof Settings]
+            const decodedVal = decoded[key as keyof Settings]
+            if (decodedVal === undefined) {
+                newSettings[key] = defaultVal
+            } else if (defaultVal !== null && typeof defaultVal === "object" && !Array.isArray(defaultVal)) {
+                newSettings[key] = { ...defaultVal, ...decodedVal }
             }
         })
 
-        return newSettings
+        return newSettings as Settings
     }
 
     const fetchSummonElements = (summonList: string[]) => {

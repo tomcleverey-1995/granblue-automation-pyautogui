@@ -103,6 +103,16 @@ export interface Settings {
         enableAutoExitRaid: boolean
         timeAllowedUntilAutoExitRaid: number
         enableNoTimeout: boolean
+        useExistingFilters: boolean
+        enableOcrRaidMatch: boolean
+    }
+
+    battleV2: {
+        enableSmartBattleV2: boolean
+        enableAutoGuardOnOmen: boolean
+        enableAutoFatedChain: boolean
+        saveFatedChainForOmen: boolean
+        enableInGameAutoGuard: boolean
     }
 
     arcarum: {
@@ -241,6 +251,15 @@ export const defaultSettings: Settings = {
         enableAutoExitRaid: false,
         timeAllowedUntilAutoExitRaid: 10,
         enableNoTimeout: false,
+        useExistingFilters: false,
+        enableOcrRaidMatch: true,
+    },
+    battleV2: {
+        enableSmartBattleV2: false,
+        enableAutoGuardOnOmen: true,
+        enableAutoFatedChain: true,
+        saveFatedChainForOmen: true,
+        enableInGameAutoGuard: false,
     },
     arcarum: {
         enableStopOnArcarumBoss: true,

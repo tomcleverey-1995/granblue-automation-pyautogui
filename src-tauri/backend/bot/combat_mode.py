@@ -1,12 +1,13 @@
 import copy
 import os
-from typing import List
+from typing import Dict, List
 import time
 
 from utils.settings import Settings
 from utils.message_log import MessageLog
 from utils.image_utils import ImageUtils
 from utils.mouse_utils import MouseUtils
+from bot.battle_v2 import BattleV2, extract_omen_rules, parse_guard_targets
 
 
 class CombatModeException(Exception):
@@ -35,6 +36,8 @@ class CombatMode:
     _list_of_exit_events_for_true = ["Battle Concluded", "Exp Gained", "Loot Collected"]
     _command_turn_number = 1
     _turn_number = 1  # Current turn for the script execution.
+    _omen_rules: Dict[str, List[str]] = {}
+    _smart_v2_loop = False
 
     ######################################################################
     ######################################################################
@@ -318,6 +321,7 @@ class CombatMode:
             Game.wait(3)
 
         CombatMode._turn_number += 1
+        BattleV2.reset_turn_state()
 
         MessageLog.print_message(f"\n[COMBAT] Starting Turn {CombatMode._turn_number}.")
 
@@ -943,6 +947,8 @@ class CombatMode:
             CombatMode._enable_semi_auto()
         else:
             MessageLog.print_message("[COMBAT] Full Auto is now enabled.")
+            if Settings.enable_in_game_auto_guard:
+                BattleV2.enable_in_game_auto_guard()
 
         return None
 
@@ -1013,6 +1019,7 @@ class CombatMode:
             if increment_turn:
                 # Advance the Turn number by 1.
                 CombatMode._turn_number += 1
+                BattleV2.reset_turn_state()
         else:
             MessageLog.print_message("[WARNING] Failed to find and tap the Back button.")
 
@@ -1048,6 +1055,13 @@ class CombatMode:
         Returns:
             None
         """
+        if Settings.enable_smart_battle_v2 and not CombatMode._full_auto and not CombatMode._semi_auto:
+            BattleV2.handle_turn_omen(
+                CombatMode._attack_button_location,
+                CombatMode._omen_rules,
+                CombatMode._execute_single_command,
+            )
+
         CombatMode._end_turn()
 
         CombatMode._reload_for_attack()
@@ -1056,6 +1070,7 @@ class CombatMode:
         MessageLog.print_message(f"[COMBAT] Turn {CombatMode._turn_number} has ended.")
 
         CombatMode._turn_number += 1
+        BattleV2.reset_turn_state()
         return None
 
     ######################################################################
@@ -1141,6 +1156,104 @@ class CombatMode:
 
         return None
 
+    @staticmethod
+    def _execute_v2_command(command: str) -> bool:
+        """Execute a Battle System V2 command if recognized. Returns True if handled."""
+        cmd = command.strip().lower()
+        if cmd in ("guardall", "guard(all)"):
+            BattleV2.guard_all(CombatMode._attack_button_location)
+            return True
+        if cmd.startswith("guard(") and cmd.endswith(")"):
+            targets = parse_guard_targets(cmd)
+            if targets:
+                for char_num in targets:
+                    BattleV2.guard_character(char_num, CombatMode._attack_button_location)
+                return True
+            return False
+        if cmd.endswith(".guard") and cmd.startswith("character"):
+            targets = parse_guard_targets(cmd)
+            if targets:
+                BattleV2.guard_character(targets[0], CombatMode._attack_button_location)
+                return True
+            return False
+        if cmd in ("fatedchain", "fc"):
+            BattleV2.activate_fated_chain(CombatMode._attack_button_location)
+            return True
+        if cmd in ("enableautoguard", "autoguard"):
+            BattleV2.enable_in_game_auto_guard()
+            return True
+        if cmd == "smartv2":
+            MessageLog.print_message("[BATTLE_V2] Enabling Smart Battle V2 loop until battle ends.")
+            CombatMode._smart_v2_loop = True
+            return True
+        return False
+
+    @staticmethod
+    def _execute_single_command(command: str):
+        """Execute a single script command (used by OnOmen reactive rules)."""
+        cmd = command.strip().lower()
+        if not cmd:
+            return
+        if CombatMode._execute_v2_command(cmd):
+            return
+        if "character1." in cmd:
+            character_selected = 1
+        elif "character2." in cmd:
+            character_selected = 2
+        elif "character3." in cmd:
+            character_selected = 3
+        elif "character4." in cmd:
+            character_selected = 4
+        else:
+            character_selected = 0
+
+        if character_selected != 0:
+            CombatMode._select_character(character_selected)
+            skill_command_list = cmd.split(".")
+            skill_command_list.pop(0)
+            CombatMode._use_character_skill(character_selected, skill_command_list)
+        elif CombatMode._healing_item_commands.__contains__(cmd):
+            CombatMode._use_combat_healing_item(cmd)
+        elif cmd.__contains__("summon") and cmd.__contains__("quicksummon") is False:
+            CombatMode._use_summon(cmd)
+        elif cmd.__contains__("quicksummon"):
+            CombatMode._quick_summon(cmd)
+        elif cmd.find("wait") == 0:
+            CombatMode._wait_execute(list(cmd))
+
+    @staticmethod
+    def _loop_smart_v2():
+        """Smart Battle V2 loop: checks Omens each turn, executes OnOmen/FC rules, Guards if needed, and attacks."""
+        from bot.game import Game
+
+        while not CombatMode._retreat_check:
+            CombatMode._check_for_battle_end()
+            CombatMode._check_for_wipe()
+
+            if Game.find_and_click_button("next", tries = 1, suppress_error = True):
+                Game.wait(3)
+                CombatMode._check_for_battle_end()
+
+            atk = ImageUtils.find_button("attack", tries = 10, suppress_error = True, bypass_general_adjustment = True)
+            if atk is None:
+                CombatMode._reload_for_attack()
+                CombatMode._wait_for_attack()
+                continue
+
+            CombatMode._attack_button_location = atk
+            BattleV2.handle_turn_omen(
+                CombatMode._attack_button_location,
+                CombatMode._omen_rules,
+                CombatMode._execute_single_command,
+            )
+            CombatMode._end_turn()
+            CombatMode._reload_for_attack()
+            CombatMode._wait_for_attack()
+            CombatMode._turn_number += 1
+            BattleV2.reset_turn_state()
+
+        return None
+
     ######################################################################
     ######################################################################
     # Entry Point
@@ -1167,11 +1280,13 @@ class CombatMode:
         CombatMode._retreat_check = False
         CombatMode._semi_auto = False
         CombatMode._full_auto = False
+        CombatMode._smart_v2_loop = False
         manual_attack_and_reload = False
         skip_end = False
         CombatMode._attack_button_location = None
         CombatMode._command_turn_number = 1
         CombatMode._turn_number = 1  # Current turn for the script execution.
+        BattleV2.reset_turn_state()
 
         MessageLog.print_message("\n######################################################################")
         MessageLog.print_message("######################################################################")
@@ -1191,6 +1306,11 @@ class CombatMode:
             else:
                 MessageLog.print_message(f"Name of combat script loaded: {Settings.combat_script_name}")
                 command_list = copy.deepcopy(Settings.combat_script)
+
+        # Extract any OnOmen(...) reactive blocks before sequential turn execution.
+        command_list, CombatMode._omen_rules = extract_omen_rules(command_list)
+        if CombatMode._omen_rules:
+            MessageLog.print_message(f"[BATTLE_V2] Loaded {len(CombatMode._omen_rules)} OnOmen rule(s): {list(CombatMode._omen_rules.keys())}")
 
         MessageLog.print_message(f"[COMBAT] Size of script commands: {len(command_list)}")
 
@@ -1227,6 +1347,10 @@ class CombatMode:
 
                     # Check for exit conditions.
                     CombatMode._check_for_battle_end()
+
+                    # Handle Battle System V2 commands (guardall, guard(...), character#.guard, fatedchain, autoguard, smartv2).
+                    if CombatMode._execute_v2_command(command):
+                        continue
 
                     # Determine which Character to take action.
                     if "character1." in command:
@@ -1306,6 +1430,8 @@ class CombatMode:
                 elif command == "repeatmanualattackandreload":
                     MessageLog.print_message("[COMBAT] Enabling manually pressing the Attack button and reloading (if the mission supports it) until battle ends.")
                     manual_attack_and_reload = True
+                elif command in ("smartv2", "enableautoguard", "autoguard"):
+                    CombatMode._execute_v2_command(command)
                 elif command.find("wait") == 0:
                     CombatMode._wait_execute(list(command))
 
@@ -1323,7 +1449,14 @@ class CombatMode:
             # When the bot reaches here, all the commands in the combat script has been processed.
             MessageLog.print_message("\n[COMBAT] Bot has reached end of script. Automatically attacking until battle ends or Party wipes...")
 
-            if manual_attack_and_reload is False:
+            if CombatMode._smart_v2_loop or (
+                Settings.enable_smart_battle_v2
+                and not CombatMode._full_auto
+                and not CombatMode._semi_auto
+                and not manual_attack_and_reload
+            ):
+                CombatMode._loop_smart_v2()
+            elif manual_attack_and_reload is False:
                 # Attempt to activate Full Auto at the end of the combat script. If not, then attempt to activate Semi Auto.
                 if CombatMode._full_auto is False and CombatMode._semi_auto is False:
                     CombatMode._enable_full_auto()
